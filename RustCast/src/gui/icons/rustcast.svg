@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>Rustcast</title>
+  <defs>
+    <linearGradient id="signal" gradientUnits="userSpaceOnUse" x1="28" y1="22" x2="104" y2="106">
+      <stop offset="0" stop-color="#5fa8ff"/>
+      <stop offset="1" stop-color="#ff6fb1"/>
+    </linearGradient>
+  </defs>
+  <!-- Background -->
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="#141a33"/>
+  <!-- Two waves and their source: a C that casts -->
+  <g fill="none" stroke="url(#signal)" stroke-width="10" stroke-linecap="round">
+    <path d="M96.9 37.1 A38 38 0 1 0 96.9 90.9"/>
+    <path d="M85.6 48.4 A22 22 0 1 0 85.6 79.6"/>
+  </g>
+  <circle cx="70" cy="64" r="7" fill="url(#signal)"/>
+</svg>

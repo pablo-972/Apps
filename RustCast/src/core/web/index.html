@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rustcast">
+<meta name="theme-color" content="#0b0d12">
+<title>Rustcast</title>
+<style>
+  :root {
+    --bg: #0b0d12; --card: #151924; --line: #262c3b; --text: #eef1f7; --muted: #9aa3b5;
+    --accent: #4f8cff; --accent-2: #7b5cff; --danger: #ff5d5d; --ok: #3ccf8e;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; background: #000; overflow: hidden; color: var(--text);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Cantarell, sans-serif;
+    touch-action: none; overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; touch-action: none; }
+
+  /* Start screen */
+  #splash {
+    position: fixed; inset: 0; z-index: 3; display: grid; place-items: center; padding: 24px;
+    background: radial-gradient(1200px 600px at 20% -10%, #1d2a55 0%, transparent 60%),
+                radial-gradient(900px 500px at 110% 110%, #2b1d55 0%, transparent 55%), var(--bg);
+  }
+  .panel { width: min(460px, 100%); text-align: center; }
+  .logo {
+    width: 96px; height: 96px; margin: 0 auto 22px; display: block;
+    filter: drop-shadow(0 12px 32px rgba(95, 168, 255, .3));
+  }
+  h1 { margin: 0 0 8px; font-size: 30px; font-weight: 700; letter-spacing: -.01em; }
+  .lead { margin: 0 0 28px; color: var(--muted); }
+  .primary {
+    appearance: none; border: 0; border-radius: 999px; padding: 16px 34px; cursor: pointer;
+    font: inherit; font-size: 18px; font-weight: 600; color: white;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 8px 24px rgba(79, 140, 255, .35);
+  }
+  .primary:active { transform: scale(.98); }
+  .tips { margin: 30px 0 0; padding: 0; list-style: none; text-align: left; display: grid; gap: 10px; }
+  .tips li {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px;
+    color: var(--muted); font-size: 14px;
+  }
+  .tips b { color: var(--text); font-weight: 600; }
+
+  /* Status card over the display */
+  #status {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2;
+    display: none; align-items: center; gap: 14px; padding: 16px 22px; border-radius: 16px;
+    background: rgba(21, 25, 36, .92); border: 1px solid var(--line); backdrop-filter: blur(10px);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, .45); max-width: 86vw;
+  }
+  #status.show { display: flex; }
+  .spinner {
+    width: 22px; height: 22px; flex: none; border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, .15); border-top-color: var(--accent);
+    animation: spin .9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #status.stopped .spinner { display: none; }
+  #status button {
+    appearance: none; border: 0; border-radius: 999px; padding: 9px 18px; margin-left: 4px;
+    font: inherit; font-weight: 600; color: white; background: var(--accent); cursor: pointer;
+  }
+
+  /* Corner menu */
+  #menuBtn {
+    position: fixed; right: 10px; top: 10px; z-index: 2; width: 40px; height: 40px; border-radius: 50%;
+    border: 0; padding: 0; background: rgba(21, 25, 36, .55); opacity: .35; cursor: pointer;
+    display: grid; place-items: center; transition: opacity .2s;
+  }
+  #menuBtn:active, #menuBtn.open { opacity: 1; }
+  #menu {
+    position: fixed; right: 10px; top: 58px; z-index: 2; width: 250px; display: none; flex-direction: column;
+    gap: 4px; padding: 8px; border-radius: 16px; background: rgba(21, 25, 36, .96);
+    border: 1px solid var(--line); box-shadow: 0 12px 40px rgba(0, 0, 0, .5);
+  }
+  #menu.open { display: flex; }
+  #menu button {
+    appearance: none; border: 0; border-radius: 10px; padding: 11px 12px; text-align: left;
+    font: inherit; font-size: 15px; color: var(--text); background: transparent; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  #menu button:active { background: rgba(255, 255, 255, .06); }
+  #menu .value { color: var(--muted); font-size: 13px; }
+  #menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 6px; }
+  #info { padding: 6px 12px 4px; color: var(--muted); font-size: 12px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); margin-right: 6px; }
+  .dot.live { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+</style>
+</head>
+<body>
+<canvas id="screen"></canvas>
+
+<div id="splash">
+  <div class="panel">
+    <!-- The logo of Rustcast, as in src/gui/icons/rustcast.svg -->
+    <svg class="logo" viewBox="8 8 112 112" aria-hidden="true">
+      <defs>
+        <linearGradient id="signal" gradientUnits="userSpaceOnUse" x1="28" y1="22" x2="104" y2="106">
+          <stop offset="0" stop-color="#5fa8ff"/>
+          <stop offset="1" stop-color="#ff6fb1"/>
+        </linearGradient>
+      </defs>
+      <rect x="8" y="8" width="112" height="112" rx="28" fill="#141a33"/>
+      <g fill="none" stroke="url(#signal)" stroke-width="10" stroke-linecap="round">
+        <path d="M96.9 37.1 A38 38 0 1 0 96.9 90.9"/>
+        <path d="M85.6 48.4 A22 22 0 1 0 85.6 79.6"/>
+      </g>
+      <circle cx="70" cy="64" r="7" fill="url(#signal)"/>
+    </svg>
+    <h1>Rustcast</h1>
+    <p class="lead">This tablet becomes an extended display of your computer.</p>
+    <button class="primary" id="go">Start</button>
+    <ul class="tips">
+      <li><b>Turn the tablet</b> to the orientation you want before you start.</li>
+      <li><b>On iPad:</b> Share → Add to Home Screen, then open it from there to hide the browser bars.</li>
+      <li><b>Keep it awake:</b> raise the screen timeout in the tablet's settings if it dims.</li>
+    </ul>
+  </div>
+</div>
+
+<div id="status"><div class="spinner"></div><span id="statusText"></span><button id="statusBtn" hidden>Reconnect</button></div>
+
+<button id="menuBtn" aria-label="Menu">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+</button>
+<div id="menu">
+  <button id="modeBtn"><span>Touch input</span><span class="value" id="modeValue"></span></button>
+  <button id="fsBtn"><span>Full screen</span></button>
+  <button id="reBtn"><span>Reconnect</span></button>
+  <hr>
+  <div id="info"></div>
+</div>
+
+<script>
+"use strict";
+const token = new URLSearchParams(location.search).get("t") || "";
+const canvas = document.getElementById("screen");
+const ctx = canvas.getContext("2d", { alpha: false });
+const $ = (id) => document.getElementById(id);
+
+let ws = null, started = false, kicked = false;
+let monW = 0, monH = 0;
+let bitmap = null, decoding = false, nextBlob = null;
+let view = { dx: 0, dy: 0, s: 1 };
+let mode = "touch";            // "touch" or "mouse"
+try { mode = localStorage.getItem("ts-mode") || "touch"; } catch (e) {}
+let frames = 0, fps = 0;
+
+// ---------- status ----------
+function showStatus(text, opts = {}) {
+  const el = $("status");
+  el.classList.toggle("show", !!text);
+  el.classList.toggle("stopped", !!opts.stopped);
+  $("statusText").textContent = text || "";
+  $("statusBtn").hidden = !opts.button;
+}
+function updateMenu() {
+  $("modeValue").textContent = mode === "touch" ? "Touch" : "Mouse";
+  $("info").innerHTML = monW
+    ? `<span class="dot live"></span>${monW}×${monH} · ${fps} fps`
+    : `<span class="dot"></span>No display`;
+}
+
+// ---------- size and drawing ----------
+function physicalSize() {
+  const dpr = window.devicePixelRatio || 1;
+  return { w: Math.round(innerWidth * dpr), h: Math.round(innerHeight * dpr) };
+}
+function resizeCanvas() {
+  const p = physicalSize();
+  canvas.width = p.w; canvas.height = p.h;
+  computeView(); draw();
+}
+function computeView() {
+  if (!monW) return;
+  const s = Math.min(canvas.width / monW, canvas.height / monH);
+  view = { s, dx: (canvas.width - monW * s) / 2, dy: (canvas.height - monH * s) / 2 };
+}
+function draw() {
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (bitmap && monW) ctx.drawImage(bitmap, view.dx, view.dy, monW * view.s, monH * view.s);
+}
+function onFrame(buffer) {
+  // A waiting image is replaced by the newer one, but still acknowledged.
+  if (nextBlob) ack();
+  nextBlob = new Blob([buffer], { type: "image/jpeg" });
+  if (!decoding) decodeNext();
+}
+async function decodeNext() {
+  decoding = true;
+  while (nextBlob) {
+    const blob = nextBlob; nextBlob = null;
+    try {
+      const bmp = await createImageBitmap(blob);
+      if (bitmap && bitmap.close) bitmap.close();
+      bitmap = bmp; draw(); frames++;
+    } catch (e) {}
+    ack();
+  }
+  decoding = false;
+}
+function ack() { if (ws && ws.readyState === 1) ws.send("a"); }
+setInterval(() => { fps = frames; frames = 0; if ($("menu").classList.contains("open")) updateMenu(); }, 1000);
+
+// ---------- connection ----------
+function connect() {
+  kicked = false;
+  if (ws) { ws.onclose = null; ws.close(); }
+  showStatus("Connecting…");
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  ws = new WebSocket(`${proto}://${location.host}/ws?t=${encodeURIComponent(token)}`);
+  ws.binaryType = "arraybuffer";
+  ws.onopen = () => { showStatus("Creating the display…"); sendHello(); };
+  ws.onmessage = (ev) => {
+    if (typeof ev.data !== "string") {
+      if ($("status").classList.contains("show")) showStatus("");
+      onFrame(ev.data);
+      return;
+    }
+    const m = JSON.parse(ev.data);
+    if (m.t === "mode") {
+      monW = m.w; monH = m.h; computeView(); updateMenu();
+      showStatus("Waiting for the image…");
+    } else if (m.t === "stopped") {
+      monW = 0; bitmap = null; draw(); updateMenu();
+      showStatus(`Display stopped: ${m.reason}`, { stopped: true, button: true });
+    } else if (m.t === "kicked") {
+      kicked = true; monW = 0; bitmap = null; draw(); updateMenu();
+      showStatus("Disconnected from the computer", { stopped: true, button: true });
+    }
+  };
+  ws.onclose = () => {
+    if (kicked) return;
+    showStatus("Connection lost. Retrying…");
+    setTimeout(connect, 2000);
+  };
+}
+function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+function sendHello() { const p = physicalSize(); send({ t: "hello", w: p.w, h: p.h }); }
+
+let helloTimer = null;
+window.addEventListener("resize", () => {
+  resizeCanvas();
+  if (!started) return;
+  clearTimeout(helloTimer);
+  helloTimer = setTimeout(sendHello, 700);   // turned tablet: new display size
+});
+
+// ---------- input ----------
+const BTN = [0x110, 0x112, 0x111];          // left, middle, right (Linux codes)
+const slots = new Map();                     // pointerId -> touch slot
+let mousePointer = null;                     // in mouse mode, the finger in charge
+
+function norm(e) {
+  const dpr = window.devicePixelRatio || 1;
+  return {
+    x: (e.clientX * dpr - view.dx) / (monW * view.s),
+    y: (e.clientY * dpr - view.dy) / (monH * view.s),
+  };
+}
+function freeSlot() {
+  const used = new Set(slots.values());
+  for (let i = 0; i < 10; i++) if (!used.has(i)) return i;
+  return -1;
+}
+
+canvas.addEventListener("pointerdown", (e) => {
+  e.preventDefault(); closeMenu();
+  if (!monW) return;
+  canvas.setPointerCapture(e.pointerId);
+  const p = norm(e);
+  if (e.pointerType === "touch" && mode === "touch") {
+    const s = freeSlot(); if (s < 0) return;
+    slots.set(e.pointerId, s); send({ t: "td", s, ...p });
+  } else if (e.pointerType === "touch") {
+    if (mousePointer !== null) {             // second finger in mouse mode: right click
+      send({ t: "pb", b: 0x111, p: true }); send({ t: "pb", b: 0x111, p: false });
+      return;
+    }
+    mousePointer = e.pointerId;
+    send({ t: "pm", ...p }); send({ t: "pb", b: 0x110, p: true });
+  } else {                                   // pen or mouse
+    send({ t: "pm", ...p });
+    send({ t: "pb", b: BTN[e.button] || 0x110, p: true });
+  }
+});
+canvas.addEventListener("pointermove", (e) => {
+  e.preventDefault();
+  if (!monW) return;
+  const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+  const p = norm(list.length ? list[list.length - 1] : e);
+  if (e.pointerType === "touch" && mode === "touch") {
+    const s = slots.get(e.pointerId);
+    if (s !== undefined) send({ t: "tm", s, ...p });
+  } else if (e.pointerType === "touch") {
+    if (e.pointerId === mousePointer) send({ t: "pm", ...p });
+  } else {
+    send({ t: "pm", ...p });                 // also a hovering pen
+  }
+});
+function pointerEnd(e) {
+  e.preventDefault();
+  if (e.pointerType === "touch" && mode === "touch") {
+    const s = slots.get(e.pointerId);
+    if (s !== undefined) { slots.delete(e.pointerId); send({ t: "tu", s }); }
+  } else if (e.pointerType === "touch") {
+    if (e.pointerId === mousePointer) { mousePointer = null; send({ t: "pb", b: 0x110, p: false }); }
+  } else {
+    send({ t: "pb", b: BTN[e.button] || 0x110, p: false });
+  }
+}
+canvas.addEventListener("pointerup", pointerEnd);
+canvas.addEventListener("pointercancel", pointerEnd);
+canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+let wheel = 0;
+canvas.addEventListener("wheel", (e) => {
+  e.preventDefault(); wheel += e.deltaY;
+  const n = Math.trunc(wheel / 50);
+  if (n) { wheel -= n * 50; send({ t: "wh", a: 0, n }); }
+}, { passive: false });
+document.addEventListener("gesturestart", (e) => e.preventDefault());   // Safari: no zoom
+
+// ---------- interface ----------
+async function goFullscreen() {
+  const el = document.documentElement;
+  try {
+    if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: "hide" });
+    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+  } catch (e) {}
+}
+async function keepAwake() {
+  try { if (navigator.wakeLock) await navigator.wakeLock.request("screen"); } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => {
+  if (started && document.visibilityState === "visible") keepAwake();
+});
+function closeMenu() { $("menu").classList.remove("open"); $("menuBtn").classList.remove("open"); }
+
+$("go").onclick = async () => {
+  await goFullscreen(); keepAwake();
+  $("splash").style.display = "none";
+  started = true;
+  setTimeout(() => { resizeCanvas(); connect(); }, 400);   // let full screen settle
+};
+$("menuBtn").onclick = () => {
+  const open = !$("menu").classList.contains("open");
+  $("menu").classList.toggle("open", open); $("menuBtn").classList.toggle("open", open);
+  updateMenu();
+};
+$("modeBtn").onclick = () => {
+  mode = mode === "touch" ? "mouse" : "touch";
+  try { localStorage.setItem("ts-mode", mode); } catch (e) {}
+  updateMenu();
+};
+$("fsBtn").onclick = () => { goFullscreen(); closeMenu(); };
+$("reBtn").onclick = () => { closeMenu(); connect(); };
+$("statusBtn").onclick = () => connect();
+updateMenu(); resizeCanvas();
+</script>
+</body>
+</html>

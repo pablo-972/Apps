@@ -1,0 +1,38 @@
+[package]
+name = "rustcast"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/pablo-972/Apps"
+description = "Use a tablet as an extended display for GNOME on Wayland"
+
+[dependencies]
+# Window
+adw = { package = "libadwaita", version = "0.7", features = ["v1_5"] }
+gtk = { package = "gtk4", version = "0.9", features = ["v4_14"] }
+
+# Virtual display and video
+gstreamer = "0.23"
+gstreamer-app = "0.23"
+zbus = { version = "5", default-features = false, features = ["tokio"] }
+
+# Web server for the tablets
+axum = { version = "0.8", features = ["ws"] }
+bytes = "1.0"
+futures-util = { version = "0.3", features = ["sink"] }
+qrcode = { version = "0.14", default-features = false }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Runtime and errors
+anyhow = "1.0"
+async-channel = "2.3"
+thiserror = "2.0"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "process", "sync", "time"] }
+tokio-util = "0.7"
+
+# A smaller and faster binary.
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
