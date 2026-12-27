@@ -42,7 +42,22 @@ cable on Android.
 
 ## Installing
 
-The scripts are in `setup/`, and can be run from any folder.
+The quickest way is the `.deb` of the
+[releases](https://github.com/pablo-972/Apps/releases), which installs the
+libraries too:
+
+```bash
+sudo apt install ./rustcast_0.1.0-1_amd64.deb
+```
+
+It is removed like any other package:
+
+```bash
+sudo apt remove rustcast
+```
+
+To build it from the source instead, the scripts are in `setup/`, and can be
+run from any folder.
 
 ```bash
 ./setup/build.sh

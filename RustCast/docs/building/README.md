@@ -83,11 +83,55 @@ display, the messages of the page, the token, the QR code and the output of
 `adb`. They take milliseconds.
 
 
+## Debian Package
+
+The `.deb` is built with [cargo-deb](https://github.com/kornelski/cargo-deb),
+from `[package.metadata.deb]` in `Cargo.toml`:
+
+```bash
+cargo install cargo-deb --locked
+```
+
+```bash
+cargo deb
+```
+
+It builds the release binary and writes
+`target/debian/rustcast_<version>-1_amd64.deb`, with:
+
+| File | Installed in |
+| --- | --- |
+| `target/release/rustcast` | `/usr/bin/` |
+| `setup/rustcast.desktop` | `/usr/share/applications/io.github.pablo972.Rustcast.desktop` |
+| `src/gui/icons/rustcast.svg` | `/usr/share/icons/hicolor/scalable/apps/` |
+| `README.md`, `LICENSE` | `/usr/share/doc/rustcast/` |
+
+The libraries come from `dpkg-shlibdeps`, plus the GStreamer plugins loaded
+at run time. `adb` is only recommended. The package does not touch the
+firewall.
+
+To look inside it without installing:
+
+```bash
+dpkg-deb -I target/debian/rustcast_0.1.0-1_amd64.deb
+```
+
+```bash
+apt-get -s install ./target/debian/rustcast_0.1.0-1_amd64.deb
+```
+
+### Releasing
+
+Each version of Rustcast is a release of the Apps repository, tagged
+`rustcast-v<version>`, with the `.deb` attached.
+
+
 ## Configuration
 
 | File | Purpose |
 | --- | --- |
-| `Cargo.toml` | Package, dependencies and the release profile |
+| `Cargo.toml` | Package, dependencies, the release profile and the `.deb` |
+| `setup/rustcast.desktop` | Menu entry, used by `install.sh` and the `.deb` |
 | `Cargo.lock` | Exact versions of every crate, for repeatable builds |
 | `rustfmt.toml` | Format of the code: 100 columns, parameters at the end |
 

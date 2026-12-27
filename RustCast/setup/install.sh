@@ -55,19 +55,10 @@ echo "==> Copying files"
 rm -f "$BIN"
 install -Dm755 "$SOURCE" "$BIN"
 install -Dm644 src/gui/icons/rustcast.svg "$ICONS/rustcast.svg"
+# The menu entry is shared with the .deb package. Here it runs the binary by
+# its full path, as ~/.local/bin is not always in the PATH of the desktop.
 mkdir -p "$(dirname "$DESKTOP")"
-cat > "$DESKTOP" <<DESKTOP_ENTRY
-[Desktop Entry]
-Name=Rustcast
-Comment=Use a tablet as an extended display
-Exec=$BIN
-Icon=rustcast
-Terminal=false
-Type=Application
-Categories=Utility;GTK;
-Keywords=tablet;display;monitor;screen;extend;second;
-StartupNotify=true
-DESKTOP_ENTRY
+sed "s|^Exec=.*|Exec=$BIN|" setup/rustcast.desktop > "$DESKTOP"
 
 gtk-update-icon-cache -q -t -f "$HOME/.local/share/icons/hicolor" 2>/dev/null || true
 update-desktop-database -q "$HOME/.local/share/applications" 2>/dev/null || true

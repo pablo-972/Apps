@@ -36,3 +36,27 @@ tokio-util = "0.7"
 lto = "thin"
 codegen-units = 1
 strip = true
+
+# The .deb package, built with `cargo deb`. See docs/building.
+[package.metadata.deb]
+maintainer = "pablo-972 <pablo-972@users.noreply.github.com>"
+copyright = "pablo-972"
+license-file = ["LICENSE", "0"]
+extended-description = """\
+Rustcast turns a tablet into an extended display for GNOME on Wayland. \
+The tablet opens a link in its browser, over Wi-Fi or a USB cable, and \
+shows a new display that GNOME creates. Touches and the pen are sent back \
+to the computer."""
+section = "utils"
+priority = "optional"
+# The libraries the binary links to, found by dpkg-shlibdeps, and the
+# GStreamer plugins it loads at run time.
+depends = "$auto, gstreamer1.0-pipewire, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good"
+# Only for the USB connection with Android tablets.
+recommends = "adb"
+assets = [
+    ["target/release/rustcast", "usr/bin/", "755"],
+    ["setup/rustcast.desktop", "usr/share/applications/io.github.pablo972.Rustcast.desktop", "644"],
+    ["src/gui/icons/rustcast.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],
+    ["README.md", "usr/share/doc/rustcast/", "644"],
+]

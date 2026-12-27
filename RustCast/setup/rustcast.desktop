@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Rustcast
+Comment=Use a tablet as an extended display
+Exec=rustcast
+Icon=rustcast
+Terminal=false
+Type=Application
+Categories=Utility;GTK;
+Keywords=tablet;display;monitor;screen;extend;second;
+StartupNotify=true

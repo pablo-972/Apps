@@ -68,6 +68,24 @@ The project is a single crate, `rustcast`, with two modules:
 
 You need Ubuntu 24.04 or newer, in a GNOME session on Wayland.
 
+### From the Package
+
+Download `rustcast_0.1.0-1_amd64.deb` from the
+[releases](https://github.com/pablo-972/Apps/releases) and install it. apt
+installs the libraries it needs too:
+
+```bash
+sudo apt install ./rustcast_0.1.0-1_amd64.deb
+```
+
+If the `ufw` firewall is on, open the port of the web server:
+
+```bash
+sudo ufw allow 8765/tcp
+```
+
+### From the Source
+
 Rustcast lives in the `RustCast` folder of the
 [Apps](https://github.com/pablo-972/Apps) repository:
 
